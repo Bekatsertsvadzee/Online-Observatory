@@ -23,10 +23,10 @@
 		respond 404
 	}
 
-	# Fly's health check (fly.toml). Proxied to realtime, not answered here: a front
-	# whose realtime is gone is not healthy. Realtime answers it without a database.
+	# Fly's health check (fly.toml). Answered here: the front runs on its own machines,
+	# and a front whose realtime is restarting still serves the website and the API.
 	handle /healthz {
-		reverse_proxy 127.0.0.1:4001
+		respond 204
 	}
 
 	# The mission channel's WebSocket and the MJPEG stream (ADR-011), and the
@@ -35,7 +35,7 @@
 	# device token before anything else is accepted.
 	@realtime path /ws/mission/* /stream/mission/* /ws/agent
 	handle @realtime {
-		reverse_proxy 127.0.0.1:4001
+		reverse_proxy {$REALTIME_UPSTREAM}
 	}
 
 	# The API, without its /api prefix, as the website's development rewrite does.

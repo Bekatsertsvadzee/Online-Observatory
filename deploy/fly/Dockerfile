@@ -1,6 +1,6 @@
 # The hosted demo's long-lived half (ADR-035): the realtime service, the simulated
 # Observatory Agents that dial out to it, and the Caddy front that puts the website,
-# the API and realtime on one host. Built from the repository root:
+# the API and realtime on one host. One image, two process groups (fly.toml). Built from the repository root:
 #   fly deploy --config deploy/fly/fly.toml --dockerfile deploy/fly/Dockerfile .
 
 FROM node:24-bookworm-slim AS node
@@ -37,7 +37,7 @@ COPY packages packages
 RUN npm run db:generate --workspace @darkview/db
 
 COPY deploy/fly/Caddyfile /etc/caddy/Caddyfile
-COPY deploy/fly/start.sh /app/start.sh
+COPY deploy/fly/start.sh deploy/fly/front.sh deploy/fly/watchdog.sh /app/
 
 ENV NODE_ENV=production
 EXPOSE 8080
