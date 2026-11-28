@@ -1,12 +1,12 @@
 #!/bin/bash
-# Realtime first, then the two simulated agents dialling out to it over loopback, then
-# the Caddy front. If any one exits, the machine exits and Fly restarts it: a demo with
-# half its processes is worse than one that says it is restarting.
+# The app machine: realtime first, then the two simulated agents dialling out to it over
+# loopback, then the watchdog. If any one exits, the machine exits and Fly restarts it: a
+# demo with half its processes is worse than one that says it is restarting. The Caddy
+# front runs on its own machines (front.sh).
 set -eu
 
 : "${DEMO_AGENT_OBSERVATORY_ID:?}" "${DEMO_AGENT_DEVICE_TOKEN:?}"
 : "${DEMO_NIGHT_OBSERVATORY_ID:?}" "${DEMO_NIGHT_AGENT_DEVICE_TOKEN:?}"
-: "${API_UPSTREAM:?}" "${WEB_UPSTREAM:?}"
 
 # `fly storage create` sets the Tigris bucket's credentials under the AWS names; the
 # storage package reads S3_* (ADR-012). An S3_* secret, if set, wins.
@@ -58,7 +58,10 @@ agent() {
 agent "$DEMO_AGENT_OBSERVATORY_ID" "$DEMO_AGENT_DEVICE_TOKEN" 41.7151 44.8271 agent
 agent "$DEMO_NIGHT_OBSERVATORY_ID" "$DEMO_NIGHT_AGENT_DEVICE_TOKEN" 19.8207 -155.4681 night
 
-caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
+# On 28 November realtime stopped answering its health check for over an hour while the
+# machine stayed "started": Fly takes a failing machine out of rotation but never
+# restarts it. A minute of failed probes now ends this script, and the machine with it.
+/app/watchdog.sh 127.0.0.1 4001 &
 
 wait -n
 exit 1

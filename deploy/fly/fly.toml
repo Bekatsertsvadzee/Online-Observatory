@@ -6,13 +6,25 @@ primary_region = "fra"
 [build]
   dockerfile = "Dockerfile"
 
+# Two groups (2026-11-28). On 28 November the one machine that held everything wedged:
+# its health check failed for over an hour and every page of the website 503'd with it,
+# because the front shared a machine with realtime. Now the front is Caddy alone, on two
+# machines, so the website and the API stay up while realtime restarts; only the live
+# room waits. `fly scale count front=2 app=1` after the first deploy of this file.
+[processes]
+  app = "/app/start.sh"
+  front = "/app/front.sh"
+
 [env]
   DARKVIEW_DEPLOYMENT = "demo"
   REALTIME_PORT = "4001"
   DEMO_AGENT_OBSERVATORY_ID = "00000000-0000-4000-8000-000000000010"
   DEMO_NIGHT_OBSERVATORY_ID = "00000000-0000-4000-8000-000000000040"
+  # The front reaches realtime over the app's private network.
+  REALTIME_UPSTREAM = "app.process.stellar-demo.internal:4001"
 
 [http_service]
+  processes = ["front"]
   internal_port = 8080
   force_https = true
   # Always on (2026-10-25): a sleeping machine made the first visit after a quiet spell
@@ -27,9 +39,9 @@ primary_region = "fra"
     soft_limit = 200
     hard_limit = 250
 
-  # Answered by Caddy only once realtime is listening (Caddyfile, start.sh). A machine
-  # whose realtime never came up, or whose front is wedged, fails this and is replaced
-  # instead of sitting there "started" and serving nothing.
+  # Answered by Caddy itself, so a front is healthy while realtime restarts. Fly only
+  # takes a failing machine out of rotation; it does not restart it. Each process
+  # restarts itself on its own failing probe instead (front.sh, start.sh).
   [[http_service.checks]]
     grace_period = "30s"
     interval = "15s"
@@ -37,6 +49,28 @@ primary_region = "fra"
     method = "GET"
     path = "/healthz"
 
+# realtime's own probe, for `fly checks list`; the watchdog in start.sh acts on it.
+[checks.realtime]
+  processes = ["app"]
+  type = "http"
+  port = 4001
+  path = "/healthz"
+  method = "GET"
+  grace_period = "30s"
+  interval = "15s"
+  timeout = "5s"
+
+# A process that exits, the watchdogs included, comes straight back.
+[[restart]]
+  policy = "always"
+  processes = ["app", "front"]
+
 [[vm]]
+  processes = ["app"]
   size = "shared-cpu-1x"
   memory = "512mb"
+
+[[vm]]
+  processes = ["front"]
+  size = "shared-cpu-1x"
+  memory = "256mb"
