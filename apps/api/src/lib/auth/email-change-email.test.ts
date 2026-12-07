@@ -54,7 +54,7 @@ describe("sendEmailChangeMessage", () => {
 
   it("sends through Resend when it is configured", async () => {
     environment.current.RESEND_API_KEY = "re_test";
-    environment.current.EMAIL_FROM = "Stellar <hello@example.test>";
+    environment.current.EMAIL_FROM = "Stelar <hello@example.test>";
     const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
 
@@ -96,7 +96,7 @@ describe("emailChangeContent", () => {
     expect(content.html).not.toContain('"><b>');
   });
 
-  it("names Stellar, in both languages", () => {
+  it("names Stelar, in both languages", () => {
     for (const locale of ["en", "ka"] as const) {
       for (const kind of ["EMAIL_CHANGE_REQUESTED", "EMAIL_IN_USE"] as const) {
         const { subject } = emailChangeContent({
@@ -104,7 +104,7 @@ describe("emailChangeContent", () => {
           recipient: "x@example.test",
           locale,
         });
-        expect(subject).toMatch(locale === "ka" ? /სტელარი/ : /Stellar/);
+        expect(subject).toMatch(locale === "ka" ? /სტელარი/ : /Stelar/);
       }
     }
   });

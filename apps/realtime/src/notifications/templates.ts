@@ -2,7 +2,7 @@
  * ADR-062. What each outbox email says, in English and Georgian.
  *
  * Read from the `data` the dispatcher builds at the moment of sending, so it is always
- * the booking, capture, voucher or prize as it stands now. The product is Stellar to a
+ * the booking, capture, voucher or prize as it stands now. The product is Stelar to a
  * customer (ADR-025). Every link goes to the website's page for the thing the email is
  * about, where the full and current state is; an email never says more than that page.
  */
@@ -22,7 +22,7 @@ type Draft = {
   action: { label: string; path: string };
 };
 
-const SIGNATURE: Record<EmailLocale, string> = { en: "Stellar", ka: "სტელარი" };
+const SIGNATURE: Record<EmailLocale, string> = { en: "Stelar", ka: "სტელარი" };
 const GREETING: Record<EmailLocale, string> = { en: "Hello,", ka: "გამარჯობა," };
 
 export function escapeHtml(value: string) {
@@ -383,7 +383,7 @@ const DRAFTS: Record<string, Record<EmailLocale, (data: Data) => Draft>> = {
     en: (data) => ({
       subject: `A ${data.durationMinutes}-minute live session at the telescope, for you`,
       paragraphs: [
-        `${data.buyerName ? String(data.buyerName) : "Someone"} gave you a ${data.durationMinutes}-minute live session at Stellar: a real telescope in Tbilisi, pointed where you choose.`,
+        `${data.buyerName ? String(data.buyerName) : "Someone"} gave you a ${data.durationMinutes}-minute live session at Stelar: a real telescope in Tbilisi, pointed where you choose.`,
         data.expiresAt
           ? `Enter this code when you book, until ${day("en", String(data.expiresAt))}:`
           : "Enter this code when you book:",

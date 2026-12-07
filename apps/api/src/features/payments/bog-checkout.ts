@@ -63,9 +63,9 @@ export function paymentCheckout(paymentId: string): { provider: PaymentProvider;
 const GIFT_WINDOW_MINUTES = 60;
 
 const DESCRIPTION = {
-  BOOKING: { en: "Stellar observing session", ka: "Stellar-ის დაკვირვების სეანსი" },
-  OBSERVER_PACK: { en: "Stellar observer seat", ka: "Stellar-ის მაყურებლის ადგილი" },
-  GIFT_VOUCHER: { en: "Stellar gift night", ka: "Stellar-ის სასაჩუქრე ღამე" },
+  BOOKING: { en: "Stelar observing session", ka: "Stelar-ის დაკვირვების სეანსი" },
+  OBSERVER_PACK: { en: "Stelar observer seat", ka: "Stelar-ის მაყურებლის ადგილი" },
+  GIFT_VOUCHER: { en: "Stelar gift night", ka: "Stelar-ის სასაჩუქრე ღამე" },
 } as const;
 
 export type BogCheckoutResult =

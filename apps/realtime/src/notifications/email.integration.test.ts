@@ -576,7 +576,7 @@ describe("gift voucher emails (DV-112)", () => {
 });
 
 describe("sending straight to Resend (ADR-062)", () => {
-  const RESEND = { apiKey: "re_integration_test", from: "Stellar <no-reply@stellar.test>", appUrl: "https://stellar.test" };
+  const RESEND = { apiKey: "re_integration_test", from: "Stelar <no-reply@stellar.test>", appUrl: "https://stellar.test" };
 
   it("sends the template's words to the customer, once per outbox row", async () => {
     const bookingId = await booking(90);

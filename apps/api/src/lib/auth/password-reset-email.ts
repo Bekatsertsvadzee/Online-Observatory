@@ -17,7 +17,7 @@ export type PasswordResetMessage = {
   locale: Locale;
 };
 
-/** The customer-facing copy. The product is Stellar to a customer (ADR-025). */
+/** The customer-facing copy. The product is Stelar to a customer (ADR-025). */
 export function passwordResetEmailContent(locale: Locale, resetUrl: string) {
   const href = escapeHtml(resetUrl);
   if (locale === "ka") {
@@ -39,19 +39,19 @@ export function passwordResetEmailContent(locale: Locale, resetUrl: string) {
   }
 
   return {
-    subject: "Reset your password — Stellar",
+    subject: "Reset your password — Stelar",
     text:
       "Hello,\n\n" +
-      "Open this link to choose a new password for your Stellar account:\n\n" +
+      "Open this link to choose a new password for your Stelar account:\n\n" +
       `${resetUrl}\n\n` +
       "The link works for 30 minutes, once. If you did not ask to reset your password, ignore this email.\n\n" +
-      "Stellar",
+      "Stelar",
     html:
       "<p>Hello,</p>" +
-      "<p>Open this link to choose a new password for your Stellar account:</p>" +
+      "<p>Open this link to choose a new password for your Stelar account:</p>" +
       `<p><a href="${href}">Choose a new password</a></p>` +
       "<p>The link works for 30 minutes, once. If you did not ask to reset your password, ignore this email.</p>" +
-      "<p>Stellar</p>",
+      "<p>Stelar</p>",
   };
 }
 
