@@ -113,14 +113,14 @@ async function seedDevelopmentDatabase() {
       create: {
         id: DEMO_IDS.observer,
         email: DEMO_ACCOUNT_EMAILS.observer,
-        name: "[DEMO] Stellar Observer",
+        name: "[DEMO] Stelar Observer",
         role: "USER",
         emailVerifiedAt: new Date("2026-08-01T00:00:00.000Z"),
         isDemo: true,
       },
       update: {
         email: DEMO_ACCOUNT_EMAILS.observer,
-        name: "[DEMO] Stellar Observer",
+        name: "[DEMO] Stelar Observer",
         role: "USER",
         emailVerifiedAt: new Date("2026-08-01T00:00:00.000Z"),
         isDemo: true,
@@ -185,7 +185,7 @@ async function seedDevelopmentDatabase() {
       create: {
         id: DEMO_IDS.observatory,
         slug: "demo-tbilisi",
-        nameEn: "[DEMO] Stellar Tbilisi Observatory",
+        nameEn: "[DEMO] Stelar Tbilisi Observatory",
         nameKa: "[დემო] სტელარის თბილისის ობსერვატორია",
         city: "Tbilisi",
         countryCode: "GE",
@@ -198,7 +198,7 @@ async function seedDevelopmentDatabase() {
         isDemo: true,
       },
       update: {
-        nameEn: "[DEMO] Stellar Tbilisi Observatory",
+        nameEn: "[DEMO] Stelar Tbilisi Observatory",
         nameKa: "[დემო] სტელარის თბილისის ობსერვატორია",
         status: "ONLINE",
         mode: "SIMULATED",
@@ -350,7 +350,7 @@ async function seedDevelopmentDatabase() {
       create: {
         id: DEMO_IDS.nightObservatory,
         slug: "demo-night-side",
-        nameEn: "[DEMO] Stellar Night-side Simulator",
+        nameEn: "[DEMO] Stelar Night-side Simulator",
         nameKa: "[დემო] სტელარის ღამის მხარის სიმულატორი",
         city: "Mauna Kea",
         countryCode: "US",
@@ -363,7 +363,7 @@ async function seedDevelopmentDatabase() {
         isDemo: true,
       },
       update: {
-        nameEn: "[DEMO] Stellar Night-side Simulator",
+        nameEn: "[DEMO] Stelar Night-side Simulator",
         nameKa: "[დემო] სტელარის ღამის მხარის სიმულატორი",
         latitude: DEMO_NIGHT_SITE.latitude,
         longitude: DEMO_NIGHT_SITE.longitude,

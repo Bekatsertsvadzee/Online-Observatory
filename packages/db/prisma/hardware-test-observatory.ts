@@ -79,7 +79,7 @@ async function main() {
   const observatory = await database.observatory.create({
     data: {
       slug: SLUG,
-      nameEn: "Stellar Tbilisi — hardware test",
+      nameEn: "Stelar Tbilisi — hardware test",
       nameKa: "სტელარი თბილისი — აპარატურის ტესტი",
       city: "Tbilisi",
       countryCode: "GE",

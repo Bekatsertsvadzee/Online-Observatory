@@ -47,20 +47,20 @@ describe("the API environment (ADR-035)", () => {
     expect(() => getServerEnvironment()).toThrow(/set together/);
 
     vi.stubEnv("RESEND_API_KEY", undefined);
-    vi.stubEnv("EMAIL_FROM", "Stellar <hello@stellar.test>");
+    vi.stubEnv("EMAIL_FROM", "Stelar <hello@stellar.test>");
     expect(() => getServerEnvironment()).toThrow(/set together/);
 
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
     expect(getServerEnvironment()).toMatchObject({
       RESEND_API_KEY: "re_test_key",
-      EMAIL_FROM: "Stellar <hello@stellar.test>",
+      EMAIL_FROM: "Stelar <hello@stellar.test>",
     });
   });
 
   it("refuses a sender that is not an address", () => {
     stubRequired();
     vi.stubEnv("RESEND_API_KEY", "re_test_key");
-    vi.stubEnv("EMAIL_FROM", "Stellar");
+    vi.stubEnv("EMAIL_FROM", "Stelar");
     expect(() => getServerEnvironment()).toThrow(/EMAIL_FROM/);
   });
 });

@@ -190,7 +190,7 @@ export type CardDrawResult =
 
 /**
  * A first-party observatory that can be booked, or null. A partner's telescope time is
- * not Stellar's to give away, so a partner observatory deals no cards.
+ * not Stelar's to give away, so a partner observatory deals no cards.
  */
 async function findDrawObservatory(observatoryId: string) {
   const observatory = await findBookableObservatory(observatoryId);

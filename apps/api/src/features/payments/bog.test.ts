@@ -12,7 +12,7 @@ const order = {
   paymentId: PAYMENT_ID,
   amountMinor: 4500,
   currency: "GEL" as const,
-  description: "Stellar observing session",
+  description: "Stelar observing session",
   locale: "ka" as const,
   callbackUrl: "https://stellar.test/api/payments/bog/callback",
   successUrl: "https://stellar.test/ka/app/bookings/b1",
@@ -43,7 +43,7 @@ const created = {
 
 beforeEach(() => forgetBogToken());
 
-describe("the order Stellar opens at the bank (ADR-073)", () => {
+describe("the order Stelar opens at the bank (ADR-073)", () => {
   it("is the astroman.ge gateway's body: one basket line equal to the total, and a window", () => {
     expect(bogOrderPayload(order)).toEqual({
       callback_url: order.callbackUrl,

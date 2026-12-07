@@ -84,7 +84,7 @@ describe("every outbox email (ADR-062)", () => {
     for (const locale of ["en", "ka"] as const) {
       it(`${kind} in ${locale} has a subject, a body and a link to the site`, () => {
         const email = renderEmail({ kind, locale, data, appUrl: APP_URL });
-        expect(email.subject).toMatch(locale === "ka" ? /სტელარი$/ : /Stellar$/);
+        expect(email.subject).toMatch(locale === "ka" ? /სტელარი$/ : /Stelar$/);
         expect(email.text).toContain(`${APP_URL}/${locale}/`);
         expect(email.html).toContain(`href="${APP_URL}/${locale}/`);
         expect(email.text).not.toMatch(/undefined|null|NaN|\[object/);

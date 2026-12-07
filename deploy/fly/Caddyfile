@@ -16,6 +16,15 @@
 		X-Content-Type-Options "nosniff"
 	}
 
+	# The site moved to stelar.ge on 2026-12-07. Pages on the old host and on www go
+	# there for good; the API, realtime and the agent's link still answer on the old
+	# host, so the mobile app, open BOG payments and the observatory keep working.
+	@moved {
+		host stellar.astroman.ge www.stelar.ge
+		not path /api/* /ws/* /stream/* /healthz
+	}
+	redir @moved https://stelar.ge{uri} permanent
+
 	# handle blocks are mutually exclusive and tried in this order.
 
 	# Never from the internet (RUNBOOK §2, REALTIME_INTERNAL_SECRET).

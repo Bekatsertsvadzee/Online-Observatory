@@ -81,7 +81,7 @@ describe("sendPasswordReset through Resend (ADR-035)", () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     environment.current.RESEND_API_KEY = "re_test_key";
-    environment.current.EMAIL_FROM = "Stellar <hello@stellar.test>";
+    environment.current.EMAIL_FROM = "Stelar <hello@stellar.test>";
 
     await sendPasswordReset(message);
 
@@ -92,7 +92,7 @@ describe("sendPasswordReset through Resend (ADR-035)", () => {
     );
     const body = JSON.parse(init.body as string);
     expect(body).toMatchObject({
-      from: "Stellar <hello@stellar.test>",
+      from: "Stelar <hello@stellar.test>",
       to: ["observer@example.test"],
       subject: "პაროლის აღდგენა — სტელარი",
     });
@@ -106,7 +106,7 @@ describe("sendPasswordReset through Resend (ADR-035)", () => {
       vi.fn(async () => new Response(null, { status: 422 })),
     );
     environment.current.RESEND_API_KEY = "re_test_key";
-    environment.current.EMAIL_FROM = "Stellar <hello@stellar.test>";
+    environment.current.EMAIL_FROM = "Stelar <hello@stellar.test>";
     await expect(sendPasswordReset(message)).rejects.toThrow("delivery failed");
   });
 });

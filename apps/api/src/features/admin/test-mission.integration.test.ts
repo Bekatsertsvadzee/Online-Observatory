@@ -177,7 +177,7 @@ describe("an operator's test mission (ADR-075)", () => {
     expect(audit.map((row) => row.action)).toEqual(["MISSION_SCHEDULED"]);
   });
 
-  it("refuses an observatory Stellar does not run", async () => {
+  it("refuses an observatory Stelar does not run", async () => {
     const partner = await observatory("partner");
     await database.observatoryNetworkNode.create({
       data: {

@@ -1016,7 +1016,7 @@ paths:
         A session is a verified account: an unverified address cannot hold one, so
         this answers 401 to it and never deals. 404 for an observatory that is not
         bookable or is not a first-party observatory -- a partner's telescope time is
-        not Stellar's to give away. 503 when prize codes are not configured on this
+        not Stelar's to give away. 503 when prize codes are not configured on this
         deployment.
       parameters:
         - name: observatoryId
@@ -2671,7 +2671,7 @@ paths:
     post:
       operationId: adminScheduleTestMission
       tags: [admin]
-      summary: An operator's own free session on an observatory Stellar runs, starting now.
+      summary: An operator's own free session on an observatory Stelar runs, starting now.
       description: |
         ADR-075, amended by ADR-082. Writes what a booking would: a CONFIRMED booking at
         no price for the calling operator, starting now and lasting `durationMinutes`,

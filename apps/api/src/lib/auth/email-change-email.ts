@@ -26,7 +26,7 @@ const paragraphs = (lines: string[]) => ({
   html: lines.map((line) => `<p>${line}</p>`).join(""),
 });
 
-/** The customer-facing copy. The product is Stellar to a customer (ADR-025). */
+/** The customer-facing copy. The product is Stelar to a customer (ADR-025). */
 export function emailChangeContent(message: EmailChangeMessage) {
   const ka = message.locale === "ka";
 
@@ -35,16 +35,16 @@ export function emailChangeContent(message: EmailChangeMessage) {
     const href = escapeHtml(url);
     const intro = ka
       ? "სტელარის ანგარიშის ამ მისამართზე გადასატანად გახსენი ეს ბმული:"
-      : "Open this link to move your Stellar account to this address:";
+      : "Open this link to move your Stelar account to this address:";
     const outro = ka
       ? "ბმული 30 წუთი მოქმედებს და მხოლოდ ერთხელ იმუშავებს. მანამდე ანგარიში ძველ მისამართზე რჩება. თუ ეს შენ არ მოგითხოვია, ეს წერილი უგულებელყავი."
       : "The link works for 30 minutes, once. Until then the account keeps its current address. If you did not ask for this, ignore this email.";
     const hello = ka ? "გამარჯობა," : "Hello,";
-    const sign = ka ? "სტელარი" : "Stellar";
+    const sign = ka ? "სტელარი" : "Stelar";
     return {
       subject: ka
         ? "დაადასტურე ახალი ელფოსტა — სტელარი"
-        : "Confirm your new email — Stellar",
+        : "Confirm your new email — Stelar",
       text: [hello, intro, url, outro, sign].join("\n\n"),
       html:
         `<p>${hello}</p><p>${intro}</p>` +
@@ -57,7 +57,7 @@ export function emailChangeContent(message: EmailChangeMessage) {
     return {
       subject: ka
         ? "ელფოსტის შეცვლის მოთხოვნა — სტელარი"
-        : "A change of email was asked for — Stellar",
+        : "A change of email was asked for — Stelar",
       ...paragraphs(
         ka
           ? [
@@ -68,9 +68,9 @@ export function emailChangeContent(message: EmailChangeMessage) {
             ]
           : [
               "Hello,",
-              "Somebody asked to change the email address of your Stellar account. The account stays at this address until the link sent to the new one is opened.",
+              "Somebody asked to change the email address of your Stelar account. The account stays at this address until the link sent to the new one is opened.",
               "If this was not you, reset your password. That cancels the request.",
-              "Stellar",
+              "Stelar",
             ],
       ),
     };
@@ -79,7 +79,7 @@ export function emailChangeContent(message: EmailChangeMessage) {
   return {
     subject: ka
       ? "ამ მისამართზე ანგარიში უკვე არსებობს — სტელარი"
-      : "This address already has an account — Stellar",
+      : "This address already has an account — Stelar",
     ...paragraphs(
       ka
         ? [
@@ -90,9 +90,9 @@ export function emailChangeContent(message: EmailChangeMessage) {
           ]
         : [
             "Hello,",
-            "Somebody asked to move a Stellar account to this address, but this address already has an account, so nothing changed.",
+            "Somebody asked to move a Stelar account to this address, but this address already has an account, so nothing changed.",
             "If this was not you, ignore this email.",
-            "Stellar",
+            "Stelar",
           ],
     ),
   };

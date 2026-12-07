@@ -16,7 +16,7 @@ vi.mock("@/lib/validation/env", () => ({ getServerEnvironment: () => environment
 import { sendEmailVerification } from "./email-verification";
 
 const KEY = "re_test_key";
-const FROM = "Stellar <hello@stellar.test>";
+const FROM = "Stelar <hello@stellar.test>";
 const URL_EN = "https://stellar.test/en/verify-email/token-abc";
 const URL_KA = "https://stellar.test/ka/verify-email/token-abc";
 
@@ -71,7 +71,7 @@ describe("verification email through Resend (ADR-035)", () => {
     expect(request.headers.authorization).toBe(`Bearer ${KEY}`);
     expect(request.headers["content-type"]).toBe("application/json");
     expect(request.body).toMatchObject({ from: FROM, to: ["a@example.com"] });
-    expect(request.body.subject).toContain("Stellar");
+    expect(request.body.subject).toContain("Stelar");
     expect(request.body.text).toContain(URL_EN);
     expect(request.body.html).toContain(`href="${URL_EN}"`);
     expect(JSON.stringify(request.body).toLowerCase()).not.toContain("darkview");

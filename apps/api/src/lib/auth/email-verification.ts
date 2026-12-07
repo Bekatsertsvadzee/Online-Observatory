@@ -20,7 +20,7 @@ export const escapeHtml = (value: string) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-/** The customer-facing copy. The product is Stellar to a customer (ADR-025). */
+/** The customer-facing copy. The product is Stelar to a customer (ADR-025). */
 export function verificationEmailContent(locale: Locale, verificationUrl: string) {
   const href = escapeHtml(verificationUrl);
   if (locale === "ka") {
@@ -42,19 +42,19 @@ export function verificationEmailContent(locale: Locale, verificationUrl: string
   }
 
   return {
-    subject: "Confirm your email — Stellar",
+    subject: "Confirm your email — Stelar",
     text:
       "Hello,\n\n" +
-      "Confirm your email address to activate your Stellar account:\n\n" +
+      "Confirm your email address to activate your Stelar account:\n\n" +
       `${verificationUrl}\n\n` +
       "The link works for 30 minutes. If you did not create an account, ignore this email.\n\n" +
-      "Stellar",
+      "Stelar",
     html:
       "<p>Hello,</p>" +
-      "<p>Confirm your email address to activate your Stellar account:</p>" +
+      "<p>Confirm your email address to activate your Stelar account:</p>" +
       `<p><a href="${href}">Confirm email</a></p>` +
       "<p>The link works for 30 minutes. If you did not create an account, ignore this email.</p>" +
-      "<p>Stellar</p>",
+      "<p>Stelar</p>",
   };
 }
 

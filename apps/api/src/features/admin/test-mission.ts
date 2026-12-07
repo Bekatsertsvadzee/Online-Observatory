@@ -63,7 +63,7 @@ export async function scheduleTestMission(input: {
       ok: false,
       status: 403,
       code: "FORBIDDEN",
-      message: "An operator's own session runs only on an observatory Stellar runs.",
+      message: "An operator's own session runs only on an observatory Stelar runs.",
     };
   }
 
