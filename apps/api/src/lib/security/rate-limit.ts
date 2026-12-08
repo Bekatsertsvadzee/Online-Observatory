@@ -93,6 +93,16 @@ export const VOUCHER_PURCHASE_POLICY: RateLimitPolicy = {
 };
 
 /**
+ * Star name purchases, per account (ADR-114). Each reserves a star in the shared
+ * registry for two hours, so this also stops one account holding many at once.
+ */
+export const STAR_NAME_PURCHASE_POLICY: RateLimitPolicy = {
+  limit: 10,
+  windowMs: 60 * 60 * 1000,
+  blockMs: 60 * 60 * 1000,
+};
+
+/**
  * Observer seat churn, per account.
  *
  * ADR-007 caps a mission at five seats. Taking and releasing in a loop is how

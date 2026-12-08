@@ -31,6 +31,15 @@ vi.mock("@/features/payments/bog", async (importOriginal) => ({
   fetchBogReceipt: bank.fetchBogReceipt,
 }));
 
+const registry = vi.hoisted(() => ({
+  pick: vi.fn(),
+  release: vi.fn(),
+  confirm: vi.fn(),
+  star: vi.fn(),
+  taken: vi.fn(),
+}));
+
+vi.mock("@/features/stars/registry", () => ({ starRegistry: () => registry }));
 vi.mock("@/lib/db/client", () => ({ getDatabase: () => testDatabase.current }));
 vi.mock("@/lib/validation/env", () => ({ getServerEnvironment: () => environment }));
 
@@ -39,6 +48,7 @@ const { openBogCheckout, receiveBogCallback, returnFromBog } = await import(
   "@/features/payments/bog-checkout"
 );
 const { purchaseGiftVoucher } = await import("@/features/vouchers/vouchers");
+const { purchaseStarName } = await import("@/features/stars/stars");
 const { nightWindow } = await import("@/lib/slots/darkness");
 const { generateSlots, SLOT_DURATION_MINUTES } = await import("@/lib/slots/generate");
 
@@ -395,6 +405,52 @@ describe("Bank of Georgia as the provider (ADR-073)", () => {
     expect(
       (await database.giftVoucher.findUniqueOrThrow({ where: { id: voucher.id } })).status,
     ).not.toBe("PENDING_PAYMENT");
+  });
+
+  it("gives a star name the bank's hour, and returns its payer to the star's page (ADR-114)", async () => {
+    const star = {
+      code: "AST-ORI-0142",
+      hip: 27989,
+      ra: 88.7929,
+      dec: 7.4071,
+      mag: 7.2,
+      con: "Ori",
+      coords: "RA 5h 55m 10s · Dec +7° 24′ 25″",
+      status: "reserved",
+    };
+    registry.pick.mockResolvedValueOnce({ ok: true, star });
+    registry.confirm.mockResolvedValueOnce({ ok: true, star: { ...star, status: "registered" } });
+    const ordered = await purchaseStarName({
+      userId,
+      request: { starCode: star.code, starName: "Nino", locale: "ka" },
+      now: NOW,
+    });
+    if (!ordered.ok) throw new Error(ordered.message);
+    const { starName, paymentIntent } = ordered.body;
+    expect(paymentIntent).toMatchObject({
+      provider: "BOG_IPAY",
+      redirectUrl: `https://darkview.test/api/payments/${paymentIntent.paymentId}/checkout`,
+    });
+    await opened(paymentIntent.paymentId);
+    expect(bank.createBogOrder.mock.calls[0][1]).toMatchObject({
+      amountMinor: 4900,
+      ttlMinutes: 60,
+      locale: "ka",
+      description: "Stelar-ის ვარსკვლავის სახელი",
+    });
+
+    bank.fetchBogReceipt.mockResolvedValueOnce(await receipt(paymentIntent.paymentId, "in_progress"));
+    expect(await returnFromBog(paymentIntent.paymentId, NOW)).toBe(
+      `https://darkview.test/ka/stars/${starName.id}?payment=pending`,
+    );
+
+    bank.fetchBogReceipt.mockResolvedValueOnce(await receipt(paymentIntent.paymentId, "completed"));
+    expect(await returnFromBog(paymentIntent.paymentId, NOW)).toBe(
+      `https://darkview.test/ka/stars/${starName.id}`,
+    );
+    expect(
+      (await database.starName.findUniqueOrThrow({ where: { id: starName.id } })).status,
+    ).toBe("REGISTERED");
   });
 
   it("asks the bank when the payer comes back, so the booking is already confirmed", async () => {

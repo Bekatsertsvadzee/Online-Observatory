@@ -25,6 +25,9 @@ export type UserRole = typeof UserRole[keyof typeof UserRole];
 /**
  * Stable machine-readable refusal codes. Client copy is localised from these.
  *
+ * STAR_TAKEN, STAR_NOT_FOUND and STAR_REGISTRY_UNAVAILABLE are `purchaseStarName`'s
+ * and `listTakenStars`'s answers from the shared star registry (ADR-114).
+ *
  * The last six are a booked session's in-slot refusals (ADR-079), answered by
  * `POST /missions/{missionId}/command` with 409. Each carries
  * `details.rejectionReason` (the CommandRejectionReason of the same name) and,
@@ -61,6 +64,9 @@ export const ErrorCode = {
     VOTE_LOCKED: 'VOTE_LOCKED',
     CARD_ALREADY_PICKED: 'CARD_ALREADY_PICKED',
     CARD_DRAW_CLOSED: 'CARD_DRAW_CLOSED',
+    STAR_TAKEN: 'STAR_TAKEN',
+    STAR_NOT_FOUND: 'STAR_NOT_FOUND',
+    STAR_REGISTRY_UNAVAILABLE: 'STAR_REGISTRY_UNAVAILABLE',
     OBSERVER_CAPACITY_REACHED: 'OBSERVER_CAPACITY_REACHED',
     OBSERVER_CANNOT_COMMAND: 'OBSERVER_CANNOT_COMMAND',
     OBSERVATORY_OFFLINE: 'OBSERVATORY_OFFLINE',
@@ -79,6 +85,9 @@ export const ErrorCode = {
 
 /**
  * Stable machine-readable refusal codes. Client copy is localised from these.
+ *
+ * STAR_TAKEN, STAR_NOT_FOUND and STAR_REGISTRY_UNAVAILABLE are `purchaseStarName`'s
+ * and `listTakenStars`'s answers from the shared star registry (ADR-114).
  *
  * The last six are a booked session's in-slot refusals (ADR-079), answered by
  * `POST /missions/{missionId}/command` with 409. Each carries
@@ -210,8 +219,9 @@ export type DeleteAccountRequest = {
  * held awaiting payment; cancel it first. OPEN_ENTITLEMENT: a refund or a free
  * slot is owed and not yet taken. OBSERVER_SEAT: a seat on a mission not yet
  * over. SUBSCRIPTION: a subscription is running. GIFT_VOUCHER: a voucher they
- * bought is still unused or unpaid. NETWORK_NODE: they own a telescope on the
- * network. OPERATOR: an operator account is closed by another operator.
+ * bought is still unused or unpaid. STAR_NAME: a star name they bought is unpaid,
+ * or paid and not yet registered (ADR-114). NETWORK_NODE: they own a telescope on
+ * the network. OPERATOR: an operator account is closed by another operator.
  *
  */
 export const AccountDeletionBlocker = {
@@ -222,6 +232,7 @@ export const AccountDeletionBlocker = {
     OBSERVER_SEAT: 'OBSERVER_SEAT',
     SUBSCRIPTION: 'SUBSCRIPTION',
     GIFT_VOUCHER: 'GIFT_VOUCHER',
+    STAR_NAME: 'STAR_NAME',
     NETWORK_NODE: 'NETWORK_NODE',
     OPERATOR: 'OPERATOR'
 } as const;
@@ -233,8 +244,9 @@ export const AccountDeletionBlocker = {
  * held awaiting payment; cancel it first. OPEN_ENTITLEMENT: a refund or a free
  * slot is owed and not yet taken. OBSERVER_SEAT: a seat on a mission not yet
  * over. SUBSCRIPTION: a subscription is running. GIFT_VOUCHER: a voucher they
- * bought is still unused or unpaid. NETWORK_NODE: they own a telescope on the
- * network. OPERATOR: an operator account is closed by another operator.
+ * bought is still unused or unpaid. STAR_NAME: a star name they bought is unpaid,
+ * or paid and not yet registered (ADR-114). NETWORK_NODE: they own a telescope on
+ * the network. OPERATOR: an operator account is closed by another operator.
  *
  */
 export type AccountDeletionBlocker = typeof AccountDeletionBlocker[keyof typeof AccountDeletionBlocker];
@@ -1891,6 +1903,107 @@ export type CreateGiftVoucherRequest = {
      * A personal note included in the email.
      */
     message?: string;
+};
+
+/**
+ * ADR-114. PENDING_PAYMENT while the star is reserved and the payment is open,
+ * and until the registry has confirmed a paid name. REGISTERED once it has.
+ * CANCELLED when the payment failed. NEEDS_ATTENTION when the payment was taken
+ * but the registry did not register the name; an operator settles it.
+ *
+ */
+export const StarNameStatus = {
+    PENDING_PAYMENT: 'PENDING_PAYMENT',
+    REGISTERED: 'REGISTERED',
+    CANCELLED: 'CANCELLED',
+    NEEDS_ATTENTION: 'NEEDS_ATTENTION'
+} as const;
+
+/**
+ * ADR-114. PENDING_PAYMENT while the star is reserved and the payment is open,
+ * and until the registry has confirmed a paid name. REGISTERED once it has.
+ * CANCELLED when the payment failed. NEEDS_ATTENTION when the payment was taken
+ * but the registry did not register the name; an operator settles it.
+ *
+ */
+export type StarNameStatus = typeof StarNameStatus[keyof typeof StarNameStatus];
+
+export type StarName = {
+    id: string;
+    status: StarNameStatus;
+    starCode: string;
+    /**
+     * The star's Hipparcos catalogue number.
+     */
+    hip: number;
+    /**
+     * The IAU abbreviation, as the registry writes it, for example "Ori".
+     */
+    constellation: string;
+    /**
+     * Right ascension, degrees.
+     */
+    ra: number;
+    /**
+     * Declination, degrees.
+     */
+    dec: number;
+    /**
+     * Apparent visual magnitude.
+     */
+    mag: number;
+    /**
+     * The coordinates as the registry formats them, for the certificate.
+     */
+    coords: string;
+    starName: string;
+    dedicatedTo: string | null;
+    message: string | null;
+    occasionDate: string | null;
+    priceMinor: number;
+    currency: Currency;
+    /**
+     * When the registry confirmed the name. Null until it has.
+     */
+    registeredAt: string | null;
+    createdAt: string;
+};
+
+export type StarNameList = {
+    items: Array<StarName>;
+};
+
+export type StarNameWithPaymentIntent = {
+    starName: StarName;
+    paymentIntent: PaymentIntent;
+};
+
+export type CreateStarNameRequest = {
+    starCode: string;
+    /**
+     * The name the star is given. Trimmed; must not be blank.
+     */
+    starName: string;
+    dedicatedTo?: string;
+    /**
+     * Printed on the certificate and shown in the registry.
+     */
+    message?: string;
+    occasionDate?: string;
+    locale: Locale;
+};
+
+export type TakenStar = {
+    starCode: string;
+    starName: string;
+    /**
+     * When the registry registered it, as the registry reports it.
+     */
+    registeredAt: string | null;
+};
+
+export type TakenStarList = {
+    items: Array<TakenStar>;
 };
 
 export type BookingPage = {
@@ -5638,6 +5751,101 @@ export type PurchaseGiftVoucherResponses = {
 };
 
 export type PurchaseGiftVoucherResponse = PurchaseGiftVoucherResponses[keyof PurchaseGiftVoucherResponses];
+
+export type ListMyStarNamesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/stars';
+};
+
+export type ListMyStarNamesErrors = {
+    /**
+     * Not authenticated.
+     */
+    401: ApiError;
+};
+
+export type ListMyStarNamesError = ListMyStarNamesErrors[keyof ListMyStarNamesErrors];
+
+export type ListMyStarNamesResponses = {
+    /**
+     * The buyer's star names, newest first.
+     */
+    200: StarNameList;
+};
+
+export type ListMyStarNamesResponse = ListMyStarNamesResponses[keyof ListMyStarNamesResponses];
+
+export type PurchaseStarNameData = {
+    body: CreateStarNameRequest;
+    path?: never;
+    query?: never;
+    url: '/stars';
+};
+
+export type PurchaseStarNameErrors = {
+    /**
+     * Not authenticated.
+     */
+    401: ApiError;
+    /**
+     * Not found, or not owned by the caller.
+     */
+    404: ApiError;
+    /**
+     * Conflicts with current state, for example a slot already taken or a session already held.
+     */
+    409: ApiError;
+    /**
+     * Well-formed but rejected by validation or by the safety envelope.
+     */
+    422: ApiError;
+    /**
+     * Rate limited. The body does not say how much budget remains or when it returns.
+     */
+    429: ApiError;
+    /**
+     * A dependency this request needs is not configured or not reachable.
+     */
+    503: ApiError;
+};
+
+export type PurchaseStarNameError = PurchaseStarNameErrors[keyof PurchaseStarNameErrors];
+
+export type PurchaseStarNameResponses = {
+    /**
+     * Star reserved, awaiting payment.
+     */
+    201: StarNameWithPaymentIntent;
+};
+
+export type PurchaseStarNameResponse = PurchaseStarNameResponses[keyof PurchaseStarNameResponses];
+
+export type ListTakenStarsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/stars/taken';
+};
+
+export type ListTakenStarsErrors = {
+    /**
+     * A dependency this request needs is not configured or not reachable.
+     */
+    503: ApiError;
+};
+
+export type ListTakenStarsError = ListTakenStarsErrors[keyof ListTakenStarsErrors];
+
+export type ListTakenStarsResponses = {
+    /**
+     * The registered stars.
+     */
+    200: TakenStarList;
+};
+
+export type ListTakenStarsResponse = ListTakenStarsResponses[keyof ListTakenStarsResponses];
 
 export type GetBookingData = {
     body?: never;

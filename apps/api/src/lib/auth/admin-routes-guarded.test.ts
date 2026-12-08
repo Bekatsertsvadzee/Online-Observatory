@@ -174,9 +174,13 @@ describe("every admin route is behind the operator guard", () => {
     //   card-draws/odds  public by contract (security: []) -- the card draw's odds
     //            and rules, which the Terms publish (ADR-060). The deal and the pick
     //            beside it need a session.
+    //   stars/taken  public by contract (security: []) -- the shared star registry's
+    //            own public list of registered stars: code, name, date (ADR-114).
+    //            Buying a name beside it needs a session.
     const publicFiles = new Set([
       "card-draws/odds/route.ts",
       "loyalty/scheme/route.ts",
+      "stars/taken/route.ts",
       "subscription/plans/route.ts",
     ]);
 

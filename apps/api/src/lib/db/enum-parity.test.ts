@@ -38,6 +38,7 @@ const SHARED_ENUMS = [
   "SessionRole",
   "SlotUnavailableReason",
   "SolarSystemBody",
+  "StarNameStatus",
   "SubscriptionPlan",
   "SubscriptionStatus",
   "TargetPositionSource",

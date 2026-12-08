@@ -575,6 +575,71 @@ describe("gift voucher emails (DV-112)", () => {
   });
 });
 
+describe("a star name registered (ADR-114)", () => {
+  async function starName(status: "REGISTERED" | "NEEDS_ATTENTION") {
+    const payment = await database.payment.create({
+      data: { userId, purpose: "STAR_NAME", provider: "SANDBOX", status: "CAPTURED", amountMinor: 5900 },
+    });
+    const row = await database.starName.create({
+      data: {
+        buyerUserId: userId,
+        paymentId: payment.id,
+        locale: "ka",
+        starCode: "AST-ORI-0142",
+        hip: 27989,
+        constellation: "Ori",
+        ra: 88.79,
+        dec: 7.41,
+        mag: 0.45,
+        coords: "RA 5h 55m 10s · Dec +7° 24′ 25″",
+        starName: "Nino",
+        dedicatedTo: "Nino, from Gio",
+        priceMinor: 5900,
+        status,
+        registeredAt: status === "REGISTERED" ? NOW : null,
+      },
+    });
+    await database.emailNotification.create({
+      data: {
+        userId,
+        kind: "STAR_REGISTERED",
+        dedupeKey: `star-registered:${row.id}`,
+        payload: { starNameId: row.id },
+      },
+    });
+    return row.id;
+  }
+
+  it("tells the buyer which star carries the name, and where it is", async () => {
+    const id = await starName("REGISTERED");
+    const mail = mailService();
+
+    const summary = await dispatchPendingEmails({ database, webhook: WEBHOOK, now: NOW, fetchImpl: mail.fetchImpl });
+
+    expect(summary.sent).toBe(1);
+    const body = JSON.parse(mail.sent[0].body);
+    expect(body.recipient).toMatchObject({ name: "Gio" });
+    expect(body.data).toEqual({
+      starNameId: id,
+      starCode: "AST-ORI-0142",
+      starName: "Nino",
+      constellation: "Ori",
+      coords: "RA 5h 55m 10s · Dec +7° 24′ 25″",
+      dedicatedTo: "Nino, from Gio",
+    });
+  });
+
+  it("is not sent for a name the registry has not registered", async () => {
+    await starName("NEEDS_ATTENTION");
+    const mail = mailService();
+
+    const summary = await dispatchPendingEmails({ database, webhook: WEBHOOK, now: NOW, fetchImpl: mail.fetchImpl });
+
+    expect(summary.skipped).toBe(1);
+    expect(mail.sent).toHaveLength(0);
+  });
+});
+
 describe("sending straight to Resend (ADR-062)", () => {
   const RESEND = { apiKey: "re_integration_test", from: "Stelar <no-reply@stellar.test>", appUrl: "https://stellar.test" };
 

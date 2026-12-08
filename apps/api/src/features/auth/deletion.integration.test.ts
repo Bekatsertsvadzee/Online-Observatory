@@ -432,4 +432,58 @@ describe("what has to be settled first", () => {
     const { session } = await customer("OPERATOR");
     expect(await refusal(session)).toEqual(["OPERATOR"]);
   });
+
+  it("names a star name unpaid or not yet registered, and forgets whom a registered one was for", async () => {
+    const starName = async (userId: string, status: "PENDING_PAYMENT" | "NEEDS_ATTENTION" | "REGISTERED") => {
+      const payment = await database.payment.create({
+        data: {
+          userId,
+          purpose: "STAR_NAME",
+          provider: "SANDBOX",
+          status: status === "PENDING_PAYMENT" ? "PENDING" : "CAPTURED",
+          amountMinor: 4900,
+        },
+      });
+      return database.starName.create({
+        data: {
+          buyerUserId: userId,
+          paymentId: payment.id,
+          locale: "en",
+          starCode: "AST-ORI-0142",
+          hip: 27989,
+          constellation: "Ori",
+          ra: 88.79,
+          dec: 7.41,
+          mag: 7.2,
+          coords: "RA 5h 55m / Dec +7° 24'",
+          starName: "Nino",
+          dedicatedTo: "Nino, from Gio",
+          message: "Happy birthday",
+          priceMinor: 4900,
+          status,
+          registeredAt: status === "REGISTERED" ? NOW : null,
+        },
+      });
+    };
+
+    const unpaid = await customer();
+    await starName(unpaid.userId, "PENDING_PAYMENT");
+    expect(await refusal(unpaid.session)).toEqual(["STAR_NAME"]);
+
+    const stuck = await customer();
+    await starName(stuck.userId, "NEEDS_ATTENTION");
+    expect(await refusal(stuck.session)).toEqual(["STAR_NAME"]);
+
+    const registered = await customer();
+    const row = await starName(registered.userId, "REGISTERED");
+    await expect(
+      deleteAccount(registered.session, { currentPassword: PASSWORD }, NOW),
+    ).resolves.toEqual({ ok: true });
+    expect(await database.starName.findUniqueOrThrow({ where: { id: row.id } })).toMatchObject({
+      starName: "Nino",
+      dedicatedTo: null,
+      message: null,
+      status: "REGISTERED",
+    });
+  });
 });

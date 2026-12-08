@@ -456,6 +456,28 @@ const DRAFTS: Record<string, Record<EmailLocale, (data: Data) => Draft>> = {
       };
     },
   },
+  STAR_REGISTERED: {
+    en: (data) => ({
+      subject: `Your star is named: ${String(data.starName)}`,
+      paragraphs: [
+        `The star ${String(data.starCode)} (constellation ${String(data.constellation)}) is now registered under the name "${String(data.starName)}".`,
+        ...(data.dedicatedTo ? [`Dedicated to ${String(data.dedicatedTo)}.`] : []),
+        `Its coordinates: ${String(data.coords)}.`,
+        "The certificate is on the star's page, ready to print.",
+      ],
+      action: { label: "See your certificate", path: `/en/stars/${String(data.starNameId)}` },
+    }),
+    ka: (data) => ({
+      subject: `შენს ვარსკვლავს სახელი დაერქვა: ${String(data.starName)}`,
+      paragraphs: [
+        `ვარსკვლავი ${String(data.starCode)} (თანავარსკვლავედი ${String(data.constellation)}) ახლა რეგისტრირებულია სახელით „${String(data.starName)}“.`,
+        ...(data.dedicatedTo ? [`ეძღვნება: ${String(data.dedicatedTo)}.`] : []),
+        `კოორდინატები: ${String(data.coords)}.`,
+        "სერტიფიკატი ვარსკვლავის გვერდზეა — შეგიძლია ამობეჭდო.",
+      ],
+      action: { label: "სერტიფიკატის ნახვა", path: `/ka/stars/${String(data.starNameId)}` },
+    }),
+  },
   CARD_PRIZE_WON: {
     en: (data) => {
       const observatory = data.observatory as Names & { timezone: string };

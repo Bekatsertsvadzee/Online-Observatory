@@ -87,6 +87,8 @@ tags:
     description: The week's vote on what the observatory observes (ADR-050).
   - name: cards
     description: The weekly card draw and the prizes it gives (ADR-060).
+  - name: stars
+    description: Naming a star in the registry shared with astroman.ge (ADR-114).
   - name: missions
     description: Mission lifecycle and the client command boundary.
   - name: captures
@@ -1610,6 +1612,83 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "422":
           $ref: "#/components/responses/UnprocessableEntity"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /stars:
+    get:
+      operationId: listMyStarNames
+      tags: [stars]
+      summary: The star names the signed-in user bought.
+      description: |
+        ADR-114. Newest first, whatever their status.
+      responses:
+        "200":
+          description: The buyer's star names, newest first.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StarNameList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      operationId: purchaseStarName
+      tags: [stars]
+      summary: Name a star in the shared star registry.
+      description: |
+        ADR-114. Reserves exactly `starCode` in the registry Stelar shares with
+        astroman.ge, so one star is never sold twice, and opens a payment intent through
+        the same provider path as a gift voucher. The price is the server's: 49.00 GEL,
+        59.00 GEL for a star brighter than magnitude 6.5 (`mag` < 6.5). When the payment
+        settles the name is registered and the buyer is emailed; a registration the
+        registry then refuses is NEEDS_ATTENTION and an operator settles it.
+
+        409 STAR_TAKEN when the registry already has the star reserved or registered.
+        404 STAR_NOT_FOUND for a code the registry does not know. 503
+        STAR_REGISTRY_UNAVAILABLE when the registry is not configured or cannot be
+        reached.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStarNameRequest"
+      responses:
+        "201":
+          description: Star reserved, awaiting payment.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StarNameWithPaymentIntent"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+  /stars/taken:
+    get:
+      operationId: listTakenStars
+      tags: [stars]
+      summary: Every star the shared registry has registered.
+      description: |
+        ADR-114. Public. Read from the registry's own public list and kept for 60
+        seconds. 503 STAR_REGISTRY_UNAVAILABLE when the registry cannot be read.
+      security: []
+      responses:
+        "200":
+          description: The registered stars.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TakenStarList"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
 
@@ -3433,6 +3512,9 @@ components:
         - VOTE_LOCKED
         - CARD_ALREADY_PICKED
         - CARD_DRAW_CLOSED
+        - STAR_TAKEN
+        - STAR_NOT_FOUND
+        - STAR_REGISTRY_UNAVAILABLE
         - OBSERVER_CAPACITY_REACHED
         - OBSERVER_CANNOT_COMMAND
         - OBSERVATORY_OFFLINE
@@ -3449,6 +3531,9 @@ components:
         - SESSION_ENDING
       description: |
         Stable machine-readable refusal codes. Client copy is localised from these.
+
+        STAR_TAKEN, STAR_NOT_FOUND and STAR_REGISTRY_UNAVAILABLE are `purchaseStarName`'s
+        and `listTakenStars`'s answers from the shared star registry (ADR-114).
 
         The last six are a booked session's in-slot refusals (ADR-079), answered by
         `POST /missions/{missionId}/command` with 409. Each carries
@@ -3699,8 +3784,9 @@ components:
         held awaiting payment; cancel it first. OPEN_ENTITLEMENT: a refund or a free
         slot is owed and not yet taken. OBSERVER_SEAT: a seat on a mission not yet
         over. SUBSCRIPTION: a subscription is running. GIFT_VOUCHER: a voucher they
-        bought is still unused or unpaid. NETWORK_NODE: they own a telescope on the
-        network. OPERATOR: an operator account is closed by another operator.
+        bought is still unused or unpaid. STAR_NAME: a star name they bought is unpaid,
+        or paid and not yet registered (ADR-114). NETWORK_NODE: they own a telescope on
+        the network. OPERATOR: an operator account is closed by another operator.
       enum:
         [
           LIVE_MISSION,
@@ -3710,6 +3796,7 @@ components:
           OBSERVER_SEAT,
           SUBSCRIPTION,
           GIFT_VOUCHER,
+          STAR_NAME,
           NETWORK_NODE,
           OPERATOR,
         ]
@@ -5914,6 +6001,162 @@ components:
           minLength: 1
           maxLength: 500
           description: A personal note included in the email.
+
+    StarNameStatus:
+      type: string
+      description: |
+        ADR-114. PENDING_PAYMENT while the star is reserved and the payment is open,
+        and until the registry has confirmed a paid name. REGISTERED once it has.
+        CANCELLED when the payment failed. NEEDS_ATTENTION when the payment was taken
+        but the registry did not register the name; an operator settles it.
+      enum: [PENDING_PAYMENT, REGISTERED, CANCELLED, NEEDS_ATTENTION]
+
+    StarName:
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - status
+        - starCode
+        - hip
+        - constellation
+        - ra
+        - dec
+        - mag
+        - coords
+        - starName
+        - dedicatedTo
+        - message
+        - occasionDate
+        - priceMinor
+        - currency
+        - registeredAt
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/StarNameStatus"
+        starCode:
+          type: string
+          pattern: "^AST-[A-Z]{3}-[0-9]{4}$"
+        hip:
+          type: integer
+          description: The star's Hipparcos catalogue number.
+        constellation:
+          type: string
+          minLength: 3
+          maxLength: 3
+          description: The IAU abbreviation, as the registry writes it, for example "Ori".
+        ra:
+          type: number
+          description: Right ascension, degrees.
+        dec:
+          type: number
+          description: Declination, degrees.
+        mag:
+          type: number
+          description: Apparent visual magnitude.
+        coords:
+          type: string
+          description: The coordinates as the registry formats them, for the certificate.
+        starName:
+          type: string
+          minLength: 1
+          maxLength: 80
+        dedicatedTo:
+          type: [string, "null"]
+          maxLength: 120
+        message:
+          type: [string, "null"]
+          maxLength: 400
+        occasionDate:
+          type: [string, "null"]
+          format: date
+        priceMinor:
+          type: integer
+          minimum: 0
+        currency:
+          $ref: "#/components/schemas/Currency"
+        registeredAt:
+          type: [string, "null"]
+          format: date-time
+          description: When the registry confirmed the name. Null until it has.
+        createdAt:
+          type: string
+          format: date-time
+
+    StarNameList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StarName"
+
+    StarNameWithPaymentIntent:
+      type: object
+      additionalProperties: false
+      required: [starName, paymentIntent]
+      properties:
+        starName:
+          $ref: "#/components/schemas/StarName"
+        paymentIntent:
+          $ref: "#/components/schemas/PaymentIntent"
+
+    CreateStarNameRequest:
+      type: object
+      additionalProperties: false
+      required: [starCode, starName, locale]
+      properties:
+        starCode:
+          type: string
+          pattern: "^AST-[A-Z]{3}-[0-9]{4}$"
+        starName:
+          type: string
+          minLength: 1
+          maxLength: 80
+          pattern: "\\S"
+          description: The name the star is given. Trimmed; must not be blank.
+        dedicatedTo:
+          type: string
+          maxLength: 120
+        message:
+          type: string
+          maxLength: 400
+          description: Printed on the certificate and shown in the registry.
+        occasionDate:
+          type: string
+          format: date
+        locale:
+          $ref: "#/components/schemas/Locale"
+
+    TakenStar:
+      type: object
+      additionalProperties: false
+      required: [starCode, starName, registeredAt]
+      properties:
+        starCode:
+          type: string
+          pattern: "^AST-[A-Z]{3}-[0-9]{4}$"
+        starName:
+          type: string
+        registeredAt:
+          type: [string, "null"]
+          description: When the registry registered it, as the registry reports it.
+
+    TakenStarList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TakenStar"
 
     BookingPage:
       type: object

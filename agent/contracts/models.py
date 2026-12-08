@@ -33,6 +33,9 @@ class ErrorCode(StrEnum):
     """
     Stable machine-readable refusal codes. Client copy is localised from these.
 
+    STAR_TAKEN, STAR_NOT_FOUND and STAR_REGISTRY_UNAVAILABLE are `purchaseStarName`'s
+    and `listTakenStars`'s answers from the shared star registry (ADR-114).
+
     The last six are a booked session's in-slot refusals (ADR-079), answered by
     `POST /missions/{missionId}/command` with 409. Each carries
     `details.rejectionReason` (the CommandRejectionReason of the same name) and,
@@ -68,6 +71,9 @@ class ErrorCode(StrEnum):
     vote_locked = 'VOTE_LOCKED'
     card_already_picked = 'CARD_ALREADY_PICKED'
     card_draw_closed = 'CARD_DRAW_CLOSED'
+    star_taken = 'STAR_TAKEN'
+    star_not_found = 'STAR_NOT_FOUND'
+    star_registry_unavailable = 'STAR_REGISTRY_UNAVAILABLE'
     observer_capacity_reached = 'OBSERVER_CAPACITY_REACHED'
     observer_cannot_command = 'OBSERVER_CANNOT_COMMAND'
     observatory_offline = 'OBSERVATORY_OFFLINE'
@@ -228,8 +234,9 @@ class AccountDeletionBlocker(StrEnum):
     held awaiting payment; cancel it first. OPEN_ENTITLEMENT: a refund or a free
     slot is owed and not yet taken. OBSERVER_SEAT: a seat on a mission not yet
     over. SUBSCRIPTION: a subscription is running. GIFT_VOUCHER: a voucher they
-    bought is still unused or unpaid. NETWORK_NODE: they own a telescope on the
-    network. OPERATOR: an operator account is closed by another operator.
+    bought is still unused or unpaid. STAR_NAME: a star name they bought is unpaid,
+    or paid and not yet registered (ADR-114). NETWORK_NODE: they own a telescope on
+    the network. OPERATOR: an operator account is closed by another operator.
 
     """
     live_mission = 'LIVE_MISSION'
@@ -239,6 +246,7 @@ class AccountDeletionBlocker(StrEnum):
     observer_seat = 'OBSERVER_SEAT'
     subscription = 'SUBSCRIPTION'
     gift_voucher = 'GIFT_VOUCHER'
+    star_name = 'STAR_NAME'
     network_node = 'NETWORK_NODE'
     operator = 'OPERATOR'
 
@@ -1373,6 +1381,86 @@ class CreateGiftVoucherRequest(BaseModel):
     recipient_email: EmailStr | None = Field(None, alias='recipientEmail', description='Where the code is emailed. The buyer when omitted.', max_length=254)
     recipient_name: str | None = Field(None, alias='recipientName', max_length=100, min_length=1)
     message: str | None = Field(None, description='A personal note included in the email.', max_length=500, min_length=1)
+
+
+class StarNameStatus(StrEnum):
+    """
+    ADR-114. PENDING_PAYMENT while the star is reserved and the payment is open,
+    and until the registry has confirmed a paid name. REGISTERED once it has.
+    CANCELLED when the payment failed. NEEDS_ATTENTION when the payment was taken
+    but the registry did not register the name; an operator settles it.
+
+    """
+    pending_payment = 'PENDING_PAYMENT'
+    registered = 'REGISTERED'
+    cancelled = 'CANCELLED'
+    needs_attention = 'NEEDS_ATTENTION'
+
+
+class StarName(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    id: UUID
+    status: StarNameStatus
+    star_code: str = Field(..., alias='starCode', pattern='^AST-[A-Z]{3}-[0-9]{4}$')
+    hip: int = Field(..., description="The star's Hipparcos catalogue number.")
+    constellation: str = Field(..., description='The IAU abbreviation, as the registry writes it, for example "Ori".', max_length=3, min_length=3)
+    ra: float = Field(..., description='Right ascension, degrees.')
+    dec: float = Field(..., description='Declination, degrees.')
+    mag: float = Field(..., description='Apparent visual magnitude.')
+    coords: str = Field(..., description='The coordinates as the registry formats them, for the certificate.')
+    star_name: str = Field(..., alias='starName', max_length=80, min_length=1)
+    dedicated_to: str | None = Field(..., alias='dedicatedTo', max_length=120)
+    message: str | None = Field(..., max_length=400)
+    occasion_date: date_aliased | None = Field(..., alias='occasionDate')
+    price_minor: int = Field(..., alias='priceMinor', ge=0)
+    currency: Currency
+    registered_at: AwareDatetime | None = Field(..., alias='registeredAt', description='When the registry confirmed the name. Null until it has.')
+    created_at: AwareDatetime = Field(..., alias='createdAt')
+
+
+class StarNameList(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    items: list[StarName]
+
+
+class StarNameWithPaymentIntent(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    star_name: StarName = Field(..., alias='starName')
+    payment_intent: PaymentIntent = Field(..., alias='paymentIntent')
+
+
+class CreateStarNameRequest(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    star_code: str = Field(..., alias='starCode', pattern='^AST-[A-Z]{3}-[0-9]{4}$')
+    star_name: str = Field(..., alias='starName', description='The name the star is given. Trimmed; must not be blank.', max_length=80, min_length=1, pattern='\\S')
+    dedicated_to: str | None = Field(None, alias='dedicatedTo', max_length=120)
+    message: str | None = Field(None, description='Printed on the certificate and shown in the registry.', max_length=400)
+    occasion_date: date_aliased | None = Field(None, alias='occasionDate')
+    locale: Locale
+
+
+class TakenStar(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    star_code: str = Field(..., alias='starCode', pattern='^AST-[A-Z]{3}-[0-9]{4}$')
+    star_name: str = Field(..., alias='starName')
+    registered_at: str | None = Field(..., alias='registeredAt', description='When the registry registered it, as the registry reports it.')
+
+
+class TakenStarList(BaseModel):
+    model_config = ConfigDict(
+        extra='forbid',
+    )
+    items: list[TakenStar]
 
 
 class PaymentWebhookEnvelope(BaseModel):

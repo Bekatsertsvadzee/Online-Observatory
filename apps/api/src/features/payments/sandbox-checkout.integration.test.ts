@@ -17,6 +17,15 @@ const { testDatabase, environment } = vi.hoisted(() => ({
   },
 }));
 
+const registry = vi.hoisted(() => ({
+  pick: vi.fn(),
+  release: vi.fn(),
+  confirm: vi.fn(),
+  star: vi.fn(),
+  taken: vi.fn(),
+}));
+
+vi.mock("@/features/stars/registry", () => ({ starRegistry: () => registry }));
 vi.mock("@/lib/db/client", () => ({ getDatabase: () => testDatabase.current }));
 vi.mock("@/lib/validation/env", () => ({ getServerEnvironment: () => environment }));
 
@@ -30,6 +39,7 @@ const { OBSERVER_PACK_HOLD_MINUTES, purchaseObserverPack } = await import(
 const { listMyGiftVouchers, purchaseGiftVoucher } = await import(
   "@/features/vouchers/vouchers"
 );
+const { purchaseStarName } = await import("@/features/stars/stars");
 const { nightWindow } = await import("@/lib/slots/darkness");
 const { generateSlots, SLOT_DURATION_MINUTES } = await import("@/lib/slots/generate");
 
@@ -649,5 +659,68 @@ describe("the sandbox checkout for a gift voucher (clients ADR-067)", () => {
         now: NOW,
       }),
     ).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+describe("the sandbox checkout for a star name (ADR-114)", () => {
+  const BETELGEUSE = {
+    code: "AST-ORI-0142",
+    hip: 27989,
+    ra: 88.7929,
+    dec: 7.4071,
+    mag: 0.45,
+    con: "Ori",
+    coords: "RA 5h 55m 10s · Dec +7° 24′ 25″",
+    status: "reserved",
+  };
+
+  beforeEach(() => {
+    environment.NODE_ENV = "test";
+    environment.PAYMENT_SANDBOX_WEBHOOK_SECRET = "s".repeat(32);
+    registry.pick.mockResolvedValue({ ok: true, star: BETELGEUSE });
+    registry.confirm.mockResolvedValue({ ok: true, star: { ...BETELGEUSE, status: "registered" } });
+    registry.release.mockResolvedValue({ ok: true, star: BETELGEUSE });
+  });
+
+  async function buyStar() {
+    const ordered = await purchaseStarName({
+      userId,
+      request: { starCode: BETELGEUSE.code, starName: "Nino", locale: "ka" },
+      now: NOW,
+    });
+    if (!ordered.ok) throw new Error(ordered.message);
+    return ordered.body;
+  }
+
+  it("is where a star name's payment intent redirects, with no hold of its own to lapse", async () => {
+    const { paymentIntent } = await buyStar();
+    expect(paymentIntent.redirectUrl).toBe(
+      `https://darkview.test/api/payments/${paymentIntent.paymentId}/sandbox-checkout`,
+    );
+    expect(
+      await readSandboxCheckout({ userId, paymentId: paymentIntent.paymentId, now: NOW }),
+    ).toMatchObject({ ok: true, purpose: "STAR_NAME", payable: true, amountMinor: 5900 });
+  });
+
+  it("registers the name and returns the buyer to the star's page, in the locale they bought in", async () => {
+    const { starName, paymentIntent } = await buyStar();
+    expect(
+      await confirmSandboxCheckout({ userId, paymentId: paymentIntent.paymentId, result: "CAPTURED", now: NOW }),
+    ).toEqual({ ok: true, applied: true, returnUrl: `https://darkview.test/ka/stars/${starName.id}` });
+    expect(
+      (await database.starName.findUniqueOrThrow({ where: { id: starName.id } })).status,
+    ).toBe("REGISTERED");
+  });
+
+  it("cancels the name when the buyer declines, and refuses to take money for it afterwards", async () => {
+    const { starName, paymentIntent } = await buyStar();
+    await confirmSandboxCheckout({ userId, paymentId: paymentIntent.paymentId, result: "FAILED", now: NOW });
+    expect(
+      (await database.starName.findUniqueOrThrow({ where: { id: starName.id } })).status,
+    ).toBe("CANCELLED");
+    expect(registry.release).toHaveBeenCalledWith({ code: BETELGEUSE.code, starName: "Nino" });
+    expect(
+      await confirmSandboxCheckout({ userId, paymentId: paymentIntent.paymentId, result: "CAPTURED", now: NOW }),
+    ).toMatchObject({ ok: false, status: 409 });
   });
 });

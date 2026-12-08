@@ -41,6 +41,9 @@ const HOLD_STATES = ["WEATHER_HOLD", "NOT_VISIBLE", "HARDWARE_ERROR"];
 /** Gift vouchers whose money is still outstanding. */
 const UNSETTLED_VOUCHER = ["PENDING_PAYMENT", "ACTIVE"] as const;
 
+/** Star names whose money is outstanding, or paid for and not yet registered (ADR-114). */
+const UNSETTLED_STAR_NAME = ["PENDING_PAYMENT", "NEEDS_ATTENTION"] as const;
+
 type Transaction = Parameters<
   Parameters<ReturnType<typeof getDatabase>["$transaction"]>[0]
 >[0];
@@ -100,7 +103,7 @@ export async function accountDeletionBlockers(
     blockers.push("HELD_BOOKING");
   }
 
-  const [entitlement, seat, subscription, voucher, node] = await Promise.all([
+  const [entitlement, seat, subscription, voucher, starName, node] = await Promise.all([
     tx.bookingEntitlement.findFirst({
       where: { userId, outcome: "OPEN" },
       select: { id: true },
@@ -121,6 +124,10 @@ export async function accountDeletionBlockers(
       where: { buyerUserId: userId, status: { in: [...UNSETTLED_VOUCHER] } },
       select: { id: true },
     }),
+    tx.starName.findFirst({
+      where: { buyerUserId: userId, status: { in: [...UNSETTLED_STAR_NAME] } },
+      select: { id: true },
+    }),
     tx.observatoryNetworkNode.findFirst({
       where: { ownerId: userId, approvalStatus: { not: "SUSPENDED" } },
       select: { id: true },
@@ -130,6 +137,7 @@ export async function accountDeletionBlockers(
   if (seat) blockers.push("OBSERVER_SEAT");
   if (subscription) blockers.push("SUBSCRIPTION");
   if (voucher) blockers.push("GIFT_VOUCHER");
+  if (starName) blockers.push("STAR_NAME");
   if (node) blockers.push("NETWORK_NODE");
   return blockers;
 }
@@ -201,6 +209,12 @@ export async function deleteAccount(
         await tx.giftVoucher.updateMany({
           where: { buyerUserId: userId },
           data: { recipientEmail: null, recipientName: null, message: null },
+        });
+        // The same for whom a star was dedicated to. The registry keeps the name as it
+        // was sold: that is the product, and it was public from the day it was bought.
+        await tx.starName.updateMany({
+          where: { buyerUserId: userId },
+          data: { dedicatedTo: null, message: null },
         });
         await tx.user.update({
           where: { id: userId },

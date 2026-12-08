@@ -37,6 +37,7 @@ import { setObservatoryMode } from "@/features/admin/observatory";
 import { reserveSlot } from "@/features/booking/reserve";
 import { purchaseObserverPack } from "@/features/missions/observer-pack";
 import { subscribe } from "@/features/subscriptions/subscriptions";
+import { purchaseStarName } from "@/features/stars/stars";
 import { purchaseGiftVoucher } from "@/features/vouchers/vouchers";
 
 const USER_ID = "3f1f5b8e-1a2b-4c3d-8e4f-5a6b7c8d9e01";
@@ -57,6 +58,12 @@ const guarded = {
     purchaseGiftVoucher({
       userId: USER_ID,
       request: {} as Parameters<typeof purchaseGiftVoucher>[0]["request"],
+      now,
+    }),
+  purchaseStarName: () =>
+    purchaseStarName({
+      userId: USER_ID,
+      request: {} as Parameters<typeof purchaseStarName>[0]["request"],
       now,
     }),
   purchaseObserverPack: () =>

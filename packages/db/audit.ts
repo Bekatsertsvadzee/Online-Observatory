@@ -97,6 +97,13 @@ export type AuditAction =
   | "GIFT_VOUCHER_PAYMENT_FAILED"
   | "GIFT_VOUCHER_REDEEMED"
   | "GIFT_VOUCHER_RESTORED"
+  // ADR-114: a star name reserved in the shared registry and ordered, paid for (or
+  // not), registered there, or paid for and refused by the registry.
+  | "STAR_NAME_ORDERED"
+  | "STAR_NAME_PAID"
+  | "STAR_NAME_PAYMENT_FAILED"
+  | "STAR_NAME_REGISTERED"
+  | "STAR_NAME_NEEDS_ATTENTION"
   // CARD_DRAW (ADR-060): a week's three cards dealt, with what each holds; the pick and
   // the prize it won; a prize spent on a booking or a seat, and given back when that
   // booking's hold ended unpaid or the booking was refunded. Never the code.
