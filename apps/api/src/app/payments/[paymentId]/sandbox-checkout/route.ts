@@ -105,6 +105,7 @@ const backLabel: Record<SandboxCheckoutView["purpose"], string> = {
   BOOKING: "Back to the booking",
   OBSERVER_PACK: "Back to the session",
   GIFT_VOUCHER: "Back to the gift",
+  STAR_NAME: "Back to your star",
 };
 
 function renderPage(view: SandboxCheckoutView): string {

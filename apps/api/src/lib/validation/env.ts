@@ -77,6 +77,13 @@ const serverEnvironmentSchema = z.object({
    */
   VOUCHER_CODE_SECRET: z.string().min(32).optional(),
   /**
+   * ADR-114. The star registry shared with astroman.ge: its admin-ajax URL and the
+   * partner key sent as `X-Registry-Key`. Unset, `POST /stars` and `GET /stars/taken`
+   * answer 503 STAR_REGISTRY_UNAVAILABLE and nothing else is affected.
+   */
+  REGISTRY_URL: z.url().optional(),
+  REGISTRY_PARTNER_KEY: z.string().min(1).optional(),
+  /**
    * How old a stored forecast hour may be before it is reported UNKNOWN (DV-110).
    * The realtime service refreshes hourly, so the default tolerates two missed
    * fetches. Unknown is never reported as clear, so a smaller value only shows

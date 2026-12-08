@@ -54,7 +54,7 @@ export type SandboxCheckoutConfirmed = {
   returnUrl: string;
 };
 
-type Purpose = "BOOKING" | "OBSERVER_PACK" | "GIFT_VOUCHER";
+type Purpose = "BOOKING" | "OBSERVER_PACK" | "GIFT_VOUCHER" | "STAR_NAME";
 
 /** The path, relative to the API's own root, the checkout is served at. */
 export function sandboxCheckoutPath(paymentId: string): string {
@@ -100,6 +100,15 @@ export function giftReturnUrl(locale: string, voucherId: string): string {
   return new URL(path, getServerEnvironment().APP_URL).toString();
 }
 
+/**
+ * ADR-114. The star name's page on the web client, in the locale it was bought in;
+ * built like the others, from APP_URL and the star name, never the request.
+ */
+export function starNameReturnUrl(locale: string, starNameId: string): string {
+  const path = `/${isLocale(locale) ? locale : defaultLocale}/stars/${starNameId}`;
+  return new URL(path, getServerEnvironment().APP_URL).toString();
+}
+
 const notFound: SandboxCheckoutFailure = {
   ok: false,
   status: 404,
@@ -133,7 +142,9 @@ export type Loaded =
       /**
        * What the payment holds: a booking's slot, or an Observer Pack's seat, whose
        * mission must not have ended. A seat on a finished session can never be used.
-       * A gift voucher holds nothing scarce, so it has no deadline (ADR-067).
+       * A gift voucher holds nothing scarce, so it has no deadline (ADR-067); nor
+       * has a star name, whose registry hold is confirmed again when it is paid for
+       * (ADR-114).
        */
       hold: Hold;
       returnUrl: string;
@@ -141,8 +152,8 @@ export type Loaded =
 
 /**
  * The payment, if it is the caller's own payment with `provider` for a booking, an
- * Observer Pack (#170) or a gift (ADR-067). Shared by the sandbox checkout and the
- * Bank of Georgia one (ADR-073).
+ * Observer Pack (#170), a gift (ADR-067) or a star name (ADR-114). Shared by the
+ * sandbox checkout and the Bank of Georgia one (ADR-073).
  *
  * Not-yours is a 404, so a checkout says nothing about payments belonging to
  * anybody else.
@@ -188,6 +199,7 @@ export async function loadPayment(
         },
       },
       giftVoucher: { select: { id: true, status: true } },
+      starName: { select: { id: true, status: true, locale: true } },
     },
   });
 
@@ -246,7 +258,23 @@ export async function loadPayment(
     };
   }
 
-  return conflict("This payment is not a booking, seat or gift payment.");
+  if (payment.purpose === "STAR_NAME" && payment.starName) {
+    return {
+      ok: true,
+      locale: payment.starName.locale,
+      payment,
+      purpose: "STAR_NAME",
+      hold: {
+        status: payment.starName.status,
+        holdExpiresAt: null,
+        missionEnded: false,
+        deadline: false,
+      },
+      returnUrl: starNameReturnUrl(payment.starName.locale, payment.starName.id),
+    };
+  }
+
+  return conflict("This payment is not a booking, seat, gift or star name payment.");
 }
 
 /**
@@ -323,7 +351,9 @@ export async function confirmSandboxCheckout(input: {
         ? "The hold on this slot has lapsed."
         : loaded.purpose === "GIFT_VOUCHER"
           ? "This gift is no longer awaiting payment."
-          : "The hold on this seat has lapsed, or its session has ended.",
+          : loaded.purpose === "STAR_NAME"
+            ? "This star name is no longer awaiting payment."
+            : "The hold on this seat has lapsed, or its session has ended.",
     );
   }
 

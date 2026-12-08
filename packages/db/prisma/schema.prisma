@@ -323,6 +323,8 @@ enum PaymentPurpose {
   OBSERVER_PACK
   GIFT_VOUCHER
   SUBSCRIPTION
+  /// ADR-114: a star name in the registry shared with astroman.ge.
+  STAR_NAME
 }
 
 /// Contract: ObserverPackStatus.
@@ -420,6 +422,7 @@ model User {
   emailNotifications  EmailNotification[]
   bookingEntitlements BookingEntitlement[]
   giftVouchersBought  GiftVoucher[]            @relation("GiftVoucherBuyer")
+  starNamesBought     StarName[]
   giftVouchersRedeemed GiftVoucher[]           @relation("GiftVoucherRedeemer")
   loyaltyAccount      LoyaltyAccount?
   loyaltyEntries      LoyaltyLedgerEntry[]
@@ -1129,6 +1132,7 @@ model Payment {
   booking       Booking?
   observerPack  ObserverPack?
   giftVoucher   GiftVoucher?
+  starName      StarName?
   /// ADR-022. Set on a renewal charge. `Payment_subscription_period_live_key`, a
   /// partial unique index on (subscriptionId, periodStart) WHERE status <> 'FAILED',
   /// is what makes the sweep idempotent without leader election: two passes over
@@ -1512,6 +1516,8 @@ enum EmailNotificationKind {
   WAITLIST_OFFER
   /// ADR-079: a booked session ended; every capture it kept, in one email.
   SESSION_SUMMARY
+  /// ADR-114: the shared registry confirmed a paid star name.
+  STAR_REGISTERED
 }
 
 /// Contract: BookingLossCause (DV-111).
@@ -1597,6 +1603,53 @@ model GiftVoucher {
   redeemedBooking   Booking?          @relation(fields: [redeemedBookingId], references: [id], onDelete: SetNull)
 
   @@index([buyerUserId, createdAt])
+}
+
+/// Contract: StarNameStatus (ADR-114).
+enum StarNameStatus {
+  PENDING_PAYMENT
+  REGISTERED
+  CANCELLED
+  NEEDS_ATTENTION
+}
+
+/// ADR-114. A name given to a star in the registry Stelar shares with astroman.ge.
+///
+/// The registry is the authority on which star is whose; this row is Stelar's record
+/// of the sale. The star's catalogue values are copied from the registry when it is
+/// reserved, so the certificate never needs the registry to be up. `locale` is the
+/// one the buyer bought in, for the page the payment returns to.
+model StarName {
+  id            String         @id @default(uuid()) @db.Uuid
+  buyerUserId   String         @db.Uuid
+  paymentId     String         @unique @db.Uuid
+  locale        Locale
+  starCode      String
+  hip           Int
+  constellation String
+  ra            Float
+  dec           Float
+  mag           Float
+  coords        String
+  starName      String
+  dedicatedTo   String?
+  message       String?
+  occasionDate  DateTime?      @db.Date
+  priceMinor    Int
+  currency      Currency       @default(GEL)
+  status        StarNameStatus @default(PENDING_PAYMENT)
+  /// When the registry confirmed the paid name.
+  registeredAt  DateTime?
+  /// Why a paid name is NEEDS_ATTENTION: what the registry answered. For an operator.
+  failureNote   String?
+  isDemo        Boolean        @default(false)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  buyer         User           @relation(fields: [buyerUserId], references: [id], onDelete: Restrict)
+  payment       Payment        @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([buyerUserId, createdAt])
+  @@index([starCode])
 }
 
 /// Contract: LoyaltyEntryKind (DV-092).

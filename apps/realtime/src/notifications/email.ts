@@ -103,6 +103,10 @@ async function describe(
     const data = await describeCardPrize(database, String(payload.cardPrizeId), now);
     return data ? { data, recipient: null } : null;
   }
+  if (kind === "STAR_REGISTERED") {
+    const data = await describeStarName(database, String(payload.starNameId));
+    return data ? { data, recipient: null } : null;
+  }
   const data = await describeData(database, kind, payload);
   return data ? { data, recipient: null } : null;
 }
@@ -193,6 +197,38 @@ async function describeGiftVoucher(
     recipient: voucher.recipientEmail
       ? { email: voucher.recipientEmail, name: voucher.recipientName }
       : null,
+  };
+}
+
+/**
+ * ADR-114. A star name the shared registry has registered. To its buyer, who reads
+ * and prints the certificate on the star's page. Not sent for one that is not
+ * REGISTERED.
+ */
+async function describeStarName(
+  database: PrismaClient,
+  starNameId: string,
+): Promise<Record<string, unknown> | null> {
+  const star = await database.starName.findUnique({
+    where: { id: starNameId },
+    select: {
+      id: true,
+      status: true,
+      starCode: true,
+      starName: true,
+      constellation: true,
+      coords: true,
+      dedicatedTo: true,
+    },
+  });
+  if (!star || star.status !== "REGISTERED") return null;
+  return {
+    starNameId: star.id,
+    starCode: star.starCode,
+    starName: star.starName,
+    constellation: star.constellation,
+    coords: star.coords,
+    dedicatedTo: star.dedicatedTo,
   };
 }
 

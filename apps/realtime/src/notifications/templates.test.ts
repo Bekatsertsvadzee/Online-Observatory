@@ -46,6 +46,14 @@ const DATA: Record<string, Record<string, unknown>> = {
     recipientName: "Nino",
     buyerName: "Gio",
   },
+  STAR_REGISTERED: {
+    starNameId: "66666666-6666-4666-8666-666666666666",
+    starCode: "AST-ORI-0142",
+    starName: "Nino <3",
+    constellation: "Ori",
+    coords: "RA 5h 55m 10s · Dec +7° 24′ 25″",
+    dedicatedTo: "Nino, from Gio",
+  },
   GIFT_VOUCHER_RESTORED: {
     voucherId: "55555555-5555-4555-8555-555555555555",
     durationMinutes: 30,
@@ -146,6 +154,31 @@ describe("every outbox email (ADR-062)", () => {
     expect(email.subject).toContain("20% off one booking");
     expect(email.text).toContain("21 November 2026");
     expect(email.text).toContain(`${APP_URL}/en/app/cards`);
+  });
+
+  it("names the star, its code and where it is, and links its certificate (ADR-114)", () => {
+    const data = DATA.STAR_REGISTERED;
+    const en = renderEmail({ kind: "STAR_REGISTERED", locale: "en", data, appUrl: APP_URL });
+    expect(en.subject).toBe("Your star is named: Nino <3 — Stelar");
+    expect(en.text).toContain("AST-ORI-0142 (constellation Ori)");
+    expect(en.text).toContain("Dedicated to Nino, from Gio.");
+    expect(en.text).toContain("RA 5h 55m 10s · Dec +7° 24′ 25″");
+    expect(en.text).toContain(`See your certificate: ${APP_URL}/en/stars/${String(data.starNameId)}`);
+    expect(en.html).toContain("Nino &lt;3");
+    expect(en.html).not.toContain("<3");
+
+    const ka = renderEmail({ kind: "STAR_REGISTERED", locale: "ka", data, appUrl: APP_URL });
+    expect(ka.subject).toBe("შენს ვარსკვლავს სახელი დაერქვა: Nino <3 — სტელარი");
+    expect(ka.text).toContain("თანავარსკვლავედი Ori");
+    expect(ka.text).toContain(`სერტიფიკატის ნახვა: ${APP_URL}/ka/stars/${String(data.starNameId)}`);
+
+    const undedicated = renderEmail({
+      kind: "STAR_REGISTERED",
+      locale: "en",
+      data: { ...data, dedicatedTo: null },
+      appUrl: APP_URL,
+    });
+    expect(undedicated.text).not.toContain("Dedicated to");
   });
 
   it("refuses a kind it has no words for", () => {

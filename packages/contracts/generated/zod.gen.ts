@@ -14,6 +14,9 @@ export const zUserRole = z.enum(['USER', 'OPERATOR']);
 /**
  * Stable machine-readable refusal codes. Client copy is localised from these.
  *
+ * STAR_TAKEN, STAR_NOT_FOUND and STAR_REGISTRY_UNAVAILABLE are `purchaseStarName`'s
+ * and `listTakenStars`'s answers from the shared star registry (ADR-114).
+ *
  * The last six are a booked session's in-slot refusals (ADR-079), answered by
  * `POST /missions/{missionId}/command` with 409. Each carries
  * `details.rejectionReason` (the CommandRejectionReason of the same name) and,
@@ -50,6 +53,9 @@ export const zErrorCode = z.enum([
     'VOTE_LOCKED',
     'CARD_ALREADY_PICKED',
     'CARD_DRAW_CLOSED',
+    'STAR_TAKEN',
+    'STAR_NOT_FOUND',
+    'STAR_REGISTRY_UNAVAILABLE',
     'OBSERVER_CAPACITY_REACHED',
     'OBSERVER_CANNOT_COMMAND',
     'OBSERVATORY_OFFLINE',
@@ -164,8 +170,9 @@ export const zDeleteAccountRequest = z.strictObject({
  * held awaiting payment; cancel it first. OPEN_ENTITLEMENT: a refund or a free
  * slot is owed and not yet taken. OBSERVER_SEAT: a seat on a mission not yet
  * over. SUBSCRIPTION: a subscription is running. GIFT_VOUCHER: a voucher they
- * bought is still unused or unpaid. NETWORK_NODE: they own a telescope on the
- * network. OPERATOR: an operator account is closed by another operator.
+ * bought is still unused or unpaid. STAR_NAME: a star name they bought is unpaid,
+ * or paid and not yet registered (ADR-114). NETWORK_NODE: they own a telescope on
+ * the network. OPERATOR: an operator account is closed by another operator.
  *
  */
 export const zAccountDeletionBlocker = z.enum([
@@ -176,6 +183,7 @@ export const zAccountDeletionBlocker = z.enum([
     'OBSERVER_SEAT',
     'SUBSCRIPTION',
     'GIFT_VOUCHER',
+    'STAR_NAME',
     'NETWORK_NODE',
     'OPERATOR'
 ]);
@@ -1177,6 +1185,68 @@ export const zCreateGiftVoucherRequest = z.strictObject({
     recipientEmail: z.email().max(254).optional(),
     recipientName: z.string().min(1).max(100).optional(),
     message: z.string().min(1).max(500).optional()
+});
+
+/**
+ * ADR-114. PENDING_PAYMENT while the star is reserved and the payment is open,
+ * and until the registry has confirmed a paid name. REGISTERED once it has.
+ * CANCELLED when the payment failed. NEEDS_ATTENTION when the payment was taken
+ * but the registry did not register the name; an operator settles it.
+ *
+ */
+export const zStarNameStatus = z.enum([
+    'PENDING_PAYMENT',
+    'REGISTERED',
+    'CANCELLED',
+    'NEEDS_ATTENTION'
+]);
+
+export const zStarName = z.strictObject({
+    id: z.uuid(),
+    status: zStarNameStatus,
+    starCode: z.string().regex(/^AST-[A-Z]{3}-[0-9]{4}$/),
+    hip: z.int(),
+    constellation: z.string().length(3),
+    ra: z.number(),
+    dec: z.number(),
+    mag: z.number(),
+    coords: z.string(),
+    starName: z.string().min(1).max(80),
+    dedicatedTo: z.string().max(120).nullable(),
+    message: z.string().max(400).nullable(),
+    occasionDate: z.iso.date().nullable(),
+    priceMinor: z.int().gte(0),
+    currency: zCurrency,
+    registeredAt: z.iso.datetime().nullable(),
+    createdAt: z.iso.datetime()
+});
+
+export const zStarNameList = z.strictObject({
+    items: z.array(zStarName)
+});
+
+export const zStarNameWithPaymentIntent = z.strictObject({
+    starName: zStarName,
+    paymentIntent: zPaymentIntent
+});
+
+export const zCreateStarNameRequest = z.strictObject({
+    starCode: z.string().regex(/^AST-[A-Z]{3}-[0-9]{4}$/),
+    starName: z.string().min(1).max(80).regex(/\S/),
+    dedicatedTo: z.string().max(120).optional(),
+    message: z.string().max(400).optional(),
+    occasionDate: z.iso.date().optional(),
+    locale: zLocale
+});
+
+export const zTakenStar = z.strictObject({
+    starCode: z.string().regex(/^AST-[A-Z]{3}-[0-9]{4}$/),
+    starName: z.string(),
+    registeredAt: z.string().nullable()
+});
+
+export const zTakenStarList = z.strictObject({
+    items: z.array(zTakenStar)
 });
 
 export const zBookingPage = z.strictObject({
@@ -3114,6 +3184,23 @@ export const zPurchaseGiftVoucherBody = zCreateGiftVoucherRequest;
  * Voucher created, awaiting payment.
  */
 export const zPurchaseGiftVoucherResponse = zGiftVoucherWithPaymentIntent;
+
+/**
+ * The buyer's star names, newest first.
+ */
+export const zListMyStarNamesResponse = zStarNameList;
+
+export const zPurchaseStarNameBody = zCreateStarNameRequest;
+
+/**
+ * Star reserved, awaiting payment.
+ */
+export const zPurchaseStarNameResponse = zStarNameWithPaymentIntent;
+
+/**
+ * The registered stars.
+ */
+export const zListTakenStarsResponse = zTakenStarList;
 
 export const zGetBookingPath = z.object({
     bookingId: z.uuid()

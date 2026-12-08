@@ -59,13 +59,17 @@ export function paymentCheckout(paymentId: string): { provider: PaymentProvider;
   };
 }
 
-/** The bank's page stays open for a gift, which holds nothing scarce. */
+/**
+ * The bank's page stays open for an hour for a gift, which holds nothing scarce, and
+ * for a star name, whose registry hold is two hours and is confirmed again on payment.
+ */
 const GIFT_WINDOW_MINUTES = 60;
 
 const DESCRIPTION = {
   BOOKING: { en: "Stelar observing session", ka: "Stelar-ის დაკვირვების სეანსი" },
   OBSERVER_PACK: { en: "Stelar observer seat", ka: "Stelar-ის მაყურებლის ადგილი" },
   GIFT_VOUCHER: { en: "Stelar gift night", ka: "Stelar-ის სასაჩუქრე ღამე" },
+  STAR_NAME: { en: "Stelar star name", ka: "Stelar-ის ვარსკვლავის სახელი" },
 } as const;
 
 export type BogCheckoutResult =

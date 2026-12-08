@@ -9,6 +9,7 @@ import { queueEmail } from "@darkview/db/notifications";
 import { releaseHeldSlot } from "@/features/booking/reserve";
 import { TERMINAL_MISSION_STATES } from "@/features/missions/session";
 import type { PaymentOutcome } from "@/features/payments/provider";
+import { registerPaidStarName, settleStarNamePayment } from "@/features/stars/stars";
 import { settleSubscriptionPayment } from "@/features/subscriptions/subscriptions";
 import { settleGiftVoucherPayment } from "@/features/vouchers/vouchers";
 import { getDatabase } from "@/lib/db/client";
@@ -36,10 +37,12 @@ type Locked = Pick<Prisma.TransactionClient, "$queryRaw">;
  * Apply a verified provider outcome to Darkview's own Payment record, and to
  * whatever that payment bought.
  *
- * Four things are for sale: a slot, which becomes a booking and a mission; an
+ * Five things are for sale: a slot, which becomes a booking and a mission; an
  * Observer Pack seat on somebody else's session (ADR-007); a gift voucher
- * (DV-112); and a month of a subscription, which grants observation minutes
- * (ADR-022). `Payment.purpose` says which, and it is read rather than inferred
+ * (DV-112); a month of a subscription, which grants observation minutes
+ * (ADR-022); and a star name in the registry shared with astroman.ge (ADR-114),
+ * which is told after this transaction has committed, because it is another
+ * system. `Payment.purpose` says which, and it is read rather than inferred
  * from whichever relation is null -- a payment with none attached would
  * otherwise be settled as a booking whose row had vanished.
  *
@@ -74,7 +77,10 @@ export async function settlePayment(input: {
   const refused = (message: string, detail: Record<string, unknown>) =>
     refuse(database, provider, outcome, message, detail);
 
-  return database.$transaction(async (tx) => {
+  // ADR-114: what the star registry must be told once the settlement has committed.
+  const afterCommit: { run?: () => Promise<void> } = {};
+
+  const result = await database.$transaction(async (tx): Promise<SettlementResult> => {
     await lockPayment(tx, outcome.paymentId);
 
     const payment = await tx.payment.findUnique({
@@ -108,6 +114,11 @@ export async function settlePayment(input: {
 
     if (payment.status === "CAPTURED" || payment.status === "FAILED") {
       if (payment.providerRef === outcome.providerRef && payment.status === outcome.result) {
+        // A paid star name the registry has not yet been told about -- the run that
+        // captured it stopped first, or is still telling it -- is told again.
+        if (payment.purpose === "STAR_NAME" && payment.status === "CAPTURED") {
+          afterCommit.run = () => registerPaidStarName(payment.id, now);
+        }
         return {
           ok: true,
           applied: false,
@@ -152,6 +163,10 @@ export async function settlePayment(input: {
     }
     if (payment.purpose === "SUBSCRIPTION") {
       return settleSubscriptionPayment(tx, payment, outcome, now);
+    }
+    if (payment.purpose === "STAR_NAME") {
+      afterCommit.run = (await settleStarNamePayment(tx, payment, outcome, now)).afterCommit;
+      return { ok: true, applied: true, missionId: null };
     }
 
     // Locked after the read that found it, so read again: a reservation sweeping
@@ -328,6 +343,9 @@ export async function settlePayment(input: {
 
     return { ok: true, applied: true, missionId: mission.id };
   });
+
+  if (afterCommit.run) await afterCommit.run();
+  return result;
 }
 
 /**
